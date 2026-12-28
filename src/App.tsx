@@ -1,6 +1,30 @@
 import './App.css'
+import { useEffect, useRef, useState } from 'react'
+import {
+  finishSpotifyLogin,
+  startSpotifyLogin,
+  type SpotifyTokens,
+} from './features/spotify/spotifyAuth.ts'
 
 function App() {
+  const callbackHandled = useRef(false)
+const [tokens, setTokens] = useState<SpotifyTokens | null>(null)
+const [authError, setAuthError] = useState<string | null>(null)
+
+useEffect(() => {
+  if (callbackHandled.current) return
+  callbackHandled.current = true
+
+  void finishSpotifyLogin()
+    .then((result) => {
+      if (result) setTokens(result)
+    })
+    .catch((error: unknown) => {
+      setAuthError(
+        error instanceof Error ? error.message : 'Spotify sign-in failed.',
+      )
+    })
+}, [])
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -27,13 +51,15 @@ function App() {
             Find clean and explicit versions of the same song in your Liked
             Songs. Review every match before anything is removed.
           </p>
-          <button className="connect-button" type="button" disabled>
+          <button className="connect-button" type="button" onClick={startSpotifyLogin}>
             Connect Spotify <span aria-hidden="true">↗</span>
           </button>
           <p className="setup-note">
             Spotify sign-in is not configured yet. Your library will not be
             accessed until you connect.
           </p>
+          {authError && <p role="alert">{authError}</p>}
+          {tokens && <p role="status">Spotify connected.</p>}
         </div>
 
         <aside className="preview-card" aria-label="How Clean Cut works">
